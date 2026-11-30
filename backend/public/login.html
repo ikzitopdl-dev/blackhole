@@ -173,14 +173,7 @@ if (p.get('error')) {
 
 function handleLogin(event) {
   event.preventDefault();
-  // Try the backend first; if no backend is running, show a message
-  fetch('/auth/discord', { method: 'HEAD', redirect: 'manual' })
-    .then(() => { window.location.href = '/auth/discord'; })
-    .catch(() => {
-      const e = document.getElementById('errMsg');
-      e.textContent = 'backend offline — login requires the server to be running.';
-      e.style.display = 'block';
-    });
+  window.location.href = 'https://blackhole-panel.onrender.com/auth/discord';
 }
 </script>
 </body>
