@@ -279,6 +279,19 @@ cheatServer.onWebBroadcast = (userId, message) => {
   }
 };
 
+// Attach cheat WebSocket to the same HTTP server when WS_PORT matches PORT
+// (Railway only exposes one port, so we share the HTTP server)
+cheatServer.attachToServer = (httpServer) => {
+  httpServer.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url, `http://${request.headers.host}`);
+    if (url.pathname === '/cheat-ws') {
+      cheatServer.wss.handleUpgrade(request, socket, head, (ws) => {
+        cheatServer.wss.emit('connection', ws, request);
+      });
+    }
+  });
+};
+
 // --- Start ---
 async function start() {
   // Run database migration
@@ -291,7 +304,15 @@ async function start() {
   }
 
   // Start cheat WebSocket server
-  cheatServer.start();
+  // If WS_PORT == PORT or SINGLE_PORT=true, attach to same HTTP server instead of a separate port
+  const singlePort = process.env.SINGLE_PORT === 'true' || String(WS_PORT) === String(PORT);
+  if (singlePort) {
+    // Attach cheat WS to the main HTTP server on /cheat-ws path
+    cheatServer.startEmbedded(server);
+    console.log(`[Server] Cheat WS attached to HTTP server at /cheat-ws`);
+  } else {
+    cheatServer.start();
+  }
 
   // Start HTTP server
   server.on('error', (err) => {

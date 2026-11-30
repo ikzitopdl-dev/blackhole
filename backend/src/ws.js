@@ -12,6 +12,25 @@ class CheatWebSocketServer {
   start() {
     this.wss = new WebSocketServer({ port: this.port, maxPayload: 1024 * 1024 });
     console.log(`[WS] WebSocket server running on port ${this.port}`);
+    this._setupWss();
+  }
+
+  startEmbedded(httpServer) {
+    // Run cheat WS on the same HTTP server, path /cheat-ws
+    this.wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+    httpServer.on('upgrade', (request, socket, head) => {
+      const url = new URL(request.url, `http://${request.headers.host}`);
+      if (url.pathname === '/cheat-ws') {
+        this.wss.handleUpgrade(request, socket, head, (ws) => {
+          this.wss.emit('connection', ws, request);
+        });
+      }
+    });
+    console.log(`[WS] Cheat WebSocket embedded on /cheat-ws`);
+    this._setupWss();
+  }
+
+  _setupWss() {
 
     // Heartbeat ping every 25 seconds
     const pingInterval = setInterval(() => {
