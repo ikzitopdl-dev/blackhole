@@ -53,6 +53,16 @@ async function migrate() {
       console.log(`[DB] Admin ${adminId} auto-added to whitelist`);
     }
   }
+
+  // Seed extra whitelisted IDs from EXTRA_WHITELIST (comma-separated)
+  const extraIds = (process.env.EXTRA_WHITELIST || '').split(',').map(s => s.trim()).filter(Boolean);
+  for (const id of extraIds) {
+    await query(
+      'INSERT INTO whitelist (discord_id, added_by) VALUES ($1, NULL) ON CONFLICT (discord_id) DO NOTHING',
+      [id]
+    );
+    console.log(`[DB] Extra whitelist ID ${id} seeded`);
+  }
 }
 
 // --- User Queries ---
