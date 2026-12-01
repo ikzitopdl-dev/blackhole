@@ -5,6 +5,7 @@ let userRole = 'user';
 let cheatConnected = false;
 let reconnectTimer = null;
 let activeTab = 0;
+let lastUserAction = 0; // timestamp of last user-initiated change
 
 function getTabs() {
   return userRole === 'admin' || userRole === 'owner'
@@ -116,7 +117,11 @@ function handleMessage(msg) {
       updateCheat(false);
       break;
     case 'state_update':
-      if (msg.state) { deepMerge(state, expandDotPaths(msg.state)); applyState(); }
+      if (msg.state) {
+        deepMerge(state, expandDotPaths(msg.state));
+        // Don't redraw controls if user changed something in the last 15 seconds
+        if (Date.now() - lastUserAction > 15000) applyState();
+      }
       break;
     case 'config_list':
       renderConfigs(msg.configs || []);
@@ -418,6 +423,7 @@ function bindChecks() {
     cb.addEventListener('change', (e) => {
       const path = e.target.dataset.path;
       const val = e.target.checked;
+      lastUserAction = Date.now();
       setNested(state, path, val);
       sendWS({ type: 'set_option', path, value: val });
     });
@@ -443,6 +449,7 @@ function bindSliders() {
     sl.addEventListener('change', (e) => {
       const path = e.target.dataset.path;
       const val = parseFloat(e.target.value);
+      lastUserAction = Date.now();
       setNested(state, path, val);
       sendWS({ type: 'set_option', path, value: val });
     });
@@ -457,6 +464,7 @@ function bindSelects() {
     sel.addEventListener('change', (e) => {
       const path = e.target.dataset.path;
       const val = parseInt(e.target.value);
+      lastUserAction = Date.now();
       setNested(state, path, val);
       sendWS({ type: 'set_option', path, value: val });
     });
