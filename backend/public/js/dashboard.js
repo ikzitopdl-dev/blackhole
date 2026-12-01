@@ -5,7 +5,8 @@ let userRole = 'user';
 let cheatConnected = false;
 let reconnectTimer = null;
 let activeTab = 0;
-let lastUserAction = 0; // timestamp of last user-initiated change
+let lastUserAction = 0;
+let applyingState = false; // true while applyState() is running -- suppresses change events
 
 function getTabs() {
   return userRole === 'admin' || userRole === 'owner'
@@ -421,6 +422,7 @@ function bindChecks() {
     if (cb.dataset.bound) return;
     cb.dataset.bound = '1';
     cb.addEventListener('change', (e) => {
+      if (applyingState) return;
       const path = e.target.dataset.path;
       const val = e.target.checked;
       lastUserAction = Date.now();
@@ -447,6 +449,7 @@ function bindSliders() {
       upd(e.target);
     });
     sl.addEventListener('change', (e) => {
+      if (applyingState) return;
       const path = e.target.dataset.path;
       const val = parseFloat(e.target.value);
       lastUserAction = Date.now();
@@ -462,6 +465,7 @@ function bindSelects() {
     if (sel.dataset.bound) return;
     sel.dataset.bound = '1';
     sel.addEventListener('change', (e) => {
+      if (applyingState) return;
       const path = e.target.dataset.path;
       const val = parseInt(e.target.value);
       lastUserAction = Date.now();
@@ -500,6 +504,7 @@ function setNested(obj, path, val) {
 }
 
 function applyState() {
+  applyingState = true;
   document.querySelectorAll('.check-wrap input[type="checkbox"]').forEach((cb) => {
     const v = getNested(state, cb.dataset.path);
     if (v !== undefined) cb.checked = !!v;
@@ -524,6 +529,7 @@ function applyState() {
     const v = getNested(state, c.dataset.path);
     if (v && Array.isArray(v) && v.length >= 3) c.value = f4ToHex(v);
   });
+  applyingState = false;
 }
 
 function hexToF4(hex) {
