@@ -1,9 +1,95 @@
-<!DOCTYPE html>
-<html>
+﻿<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta http-equiv="refresh" content="0; url=./backend/public/login.html">
-<script>window.location.replace('./backend/public/login.html');</script>
-<title>BLACKHOLE</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Vortex</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0a0a0c;
+    --surface:#111115;
+    --border:#1e1e26;
+    --accent:#6c63ff;
+    --accent2:#a78bfa;
+    --text:#e2e2ef;
+    --muted:#6b6b80;
+    --green:#22c55e;
+    --red:#ef4444;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+
+  /* glow orb */
+  .orb{position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(108,99,255,.18) 0%,transparent 70%);pointer-events:none;z-index:0}
+
+  .wrap{position:relative;z-index:1;width:100%;max-width:520px;display:flex;flex-direction:column;gap:1.5rem}
+
+  /* header */
+  .header{text-align:center}
+  .logo{font-size:2rem;font-weight:800;letter-spacing:.12em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .tagline{color:var(--muted);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-top:.35rem}
+
+  /* card */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem}
+  .card-title{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+
+  /* status pill */
+  .pill{display:inline-flex;align-items:center;gap:.45rem;font-size:.78rem;padding:.3rem .75rem;border-radius:999px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.18);color:var(--green)}
+  .pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* steps */
+  .steps{display:flex;flex-direction:column;gap:.75rem}
+  .step{display:flex;align-items:flex-start;gap:.85rem}
+  .step-num{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.25);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--accent)}
+  .step-text{color:var(--text);font-size:.85rem;line-height:1.5;padding-top:3px}
+  .step-text span{color:var(--accent2);font-family:monospace;font-size:.82rem}
+
+  /* footer */
+  .footer{text-align:center;color:var(--muted);font-size:.72rem}
+</style>
 </head>
-<body></body>
+<body>
+<div class="orb"></div>
+<div class="wrap">
+
+  <div class="header">
+    <div class="logo">VORTEX</div>
+    <div class="tagline">FiveM Private Access</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Status</div>
+    <div class="pill">
+      <span class="pill-dot"></span>
+      Online &amp; active
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">How to get access</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Run the HWID script on your PC and copy the output.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Send your HWID to the owner via Discord.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Drop <span>winmm.dll</span> into your Spotify folder and launch.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-text">Press <span>Insert</span> in-game to open the menu.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">private build &nbsp;·&nbsp; do not share</div>
+
+</div>
+</body>
 </html>
