@@ -1,0 +1,155 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Vortex Admin</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0c;--sur:#111115;--border:#1e1e26;--acc:#6c63ff;--acc2:#a78bfa;--text:#e2e2ef;--muted:#6b6b80;--green:#22c55e;--red:#ef4444}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem}
+.orb{position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(108,99,255,.15) 0%,transparent 70%);pointer-events:none}
+.wrap{position:relative;z-index:1;width:100%;max-width:500px;display:flex;flex-direction:column;gap:1.25rem}
+.logo{font-size:1.6rem;font-weight:800;letter-spacing:.12em;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
+.sub{color:var(--muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin-top:.25rem}
+.card{background:var(--sur);border:1px solid var(--border);border-radius:14px;padding:1.4rem;display:flex;flex-direction:column;gap:1rem}
+.card-title{font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:.35rem}
+input{width:100%;background:#0d0d10;border:1px solid var(--border);border-radius:8px;padding:.6rem .9rem;color:var(--text);font-size:.85rem;outline:none;transition:border .2s}
+input:focus{border-color:var(--acc)}
+.row{display:flex;gap:.6rem}.row input{flex:1}
+.btn{padding:.6rem 1.2rem;border-radius:8px;border:none;font-size:.82rem;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-add{background:var(--acc);color:#fff}
+.btn-remove{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+.btn-unlock{background:var(--acc);color:#fff;width:100%;padding:.7rem}
+.list{display:flex;flex-direction:column;gap:.5rem;max-height:220px;overflow-y:auto}
+.entry{display:flex;align-items:center;justify-content:space-between;background:#0d0d10;border:1px solid var(--border);border-radius:8px;padding:.5rem .85rem;font-family:monospace;font-size:.8rem}
+.entry span{color:var(--muted);font-size:.7rem;cursor:pointer;transition:color .15s}
+.entry span:hover{color:var(--red)}
+.empty{color:var(--muted);font-size:.8rem;text-align:center;padding:.75rem}
+#status{font-size:.78rem;min-height:1.2rem;text-align:center}
+.ok{color:var(--green)}.err{color:var(--red)}.inf{color:var(--acc2)}
+#loginScreen,#adminScreen{width:100%}
+#adminScreen{display:none}
+.err-msg{color:var(--red);font-size:.78rem;text-align:center;min-height:1.2rem}
+</style>
+</head>
+<body>
+<div class="orb"></div>
+
+<div id="loginScreen" class="wrap">
+  <div><div class="logo">VORTEX</div><div class="sub">Admin Panel</div></div>
+  <div class="card">
+    <div class="card-title">Password</div>
+    <input type="password" id="pwInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')unlock()"/>
+    <button class="btn btn-unlock" onclick="unlock()">Unlock</button>
+    <div class="err-msg" id="pwErr"></div>
+  </div>
+</div>
+
+<div id="adminScreen" class="wrap">
+  <div><div class="logo">VORTEX</div><div class="sub">Admin Panel</div></div>
+  <div class="card">
+    <div class="card-title">Add HWID</div>
+    <label>Paste HWID</label>
+    <div class="row">
+      <input type="text" id="newHwid" placeholder="00004d000000a46f"/>
+      <button class="btn btn-add" onclick="addHwid()">Whitelist</button>
+    </div>
+    <div id="status"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Whitelisted</div>
+    <div class="list" id="list"><div class="empty">Loading...</div></div>
+  </div>
+</div>
+
+<script>
+const OWNER='ikzitopdl-dev',REPO='blackhole',PATH='allowed.txt';
+const PW_HASH='1b7efa3cd5c76cafc3cc90014970b26317ecbb800c092b2a7b57e91fee226da3';
+const OBF=[61,50,42,5,48,29,52,59,53,30,30,54,30,28,55,108,51,46,21,61,16,110,34,111,109,59,19,34,41,16,32,44,23,15,104,49,14,9,12,25];
+const KEY=0x5A;
+let sha='';
+
+function deobf(){return OBF.map(b=>String.fromCharCode(b^KEY)).join('');}
+
+async function hashStr(s){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function unlock(){
+  const pw=document.getElementById('pwInput').value;
+  const h=await hashStr(pw);
+  if(h===PW_HASH){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('adminScreen').style.display='flex';
+    loadList();
+  } else {
+    document.getElementById('pwErr').textContent='Wrong password';
+  }
+}
+
+function tok(){return deobf();}
+function status(msg,cls){const el=document.getElementById('status');el.textContent=msg;el.className=cls||'';}
+
+async function api(method,body){
+  const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH,{
+    method,headers:{'Authorization':'token '+tok(),'Content-Type':'application/json','Accept':'application/vnd.github.v3+json'},
+    body:body?JSON.stringify(body):undefined
+  });
+  if(r.status===404&&method==='GET')return{content:'',sha:''};
+  if(!r.ok){const e=await r.json();status('Error: '+(e.message||r.status),'err');return null;}
+  return r.json();
+}
+
+async function loadList(){
+  status('Loading...','inf');
+  const data=await api('GET');if(!data)return;
+  sha=data.sha||'';
+  const raw=data.content?atob(data.content.replace(/\n/g,'')).trim():'';
+  const ids=raw?raw.split('\n').map(s=>s.trim()).filter(Boolean):[];
+  renderList(ids);status('');
+}
+
+function renderList(ids){
+  const el=document.getElementById('list');
+  if(!ids.length){el.innerHTML='<div class="empty">No HWIDs yet</div>';return;}
+  el.innerHTML=ids.map(h=>'<div class="entry">'+h+'<span title="Remove" onclick="removeHwid(\''+h+'\')">&#10005;</span></div>').join('');
+}
+
+async function currentIds(){
+  const data=await api('GET');if(!data)return null;
+  sha=data.sha||'';
+  const raw=data.content?atob(data.content.replace(/\n/g,'')).trim():'';
+  return raw?raw.split('\n').map(s=>s.trim()).filter(Boolean):[];
+}
+
+async function addHwid(){
+  const h=document.getElementById('newHwid').value.trim();
+  if(!h){status('Paste a HWID first','err');return;}
+  status('Saving...','inf');
+  const ids=await currentIds();if(ids===null)return;
+  if(ids.includes(h)){status('Already whitelisted','inf');return;}
+  ids.push(h);await write(ids);
+  document.getElementById('newHwid').value='';
+}
+
+async function removeHwid(h){
+  status('Removing...','inf');
+  const ids=await currentIds();if(ids===null)return;
+  await write(ids.filter(x=>x!==h));
+}
+
+async function write(ids){
+  const content=btoa(ids.join('\n')+'\n');
+  const body={message:'update whitelist',content,sha:sha||undefined};
+  if(!sha)delete body.sha;
+  const r=await api('PUT',body);if(!r)return;
+  sha=r.content?.sha||sha;
+  renderList(ids);status('Saved','ok');
+}
+</script>
+</body>
+</html>
